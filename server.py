@@ -6,7 +6,7 @@ import random
 import numpy as np
 
 # JOB    server -> client: type=1 (1B) + job id (4B) + A strip + all of B
-# RESULT client -> server: type=2 (1B) + job id (4B) + C strip
+# RESULT client -> aggregator: type=2 (1B) + job id (4B) + C strip
 # DONE   server -> client: type=3 (1B)
 
 NUM_CLIENTS = 3   # must match client comtainers within compose
@@ -56,21 +56,6 @@ def create_packet(job_id, a_block, b):
 # Add time and memory data to see if splitting the right matrix 
 # saves on packet overhead. Maybe add telemetry for bandwidth data.
 
-def recv_exact(sock, n):
-    # read until we have exactly n bytes
-    data = bytearray()
-    while len(data) < n:
-        chunk = sock.recv(n - len(data))
-        if not chunk:
-            raise ConnectionError("client disconnected")
-        data += chunk
-    return data
-
-def recv_matrix(sock):
-    # read the rows/cols header, then exactly rows*cols*8 bytes of int64s
-    rows, cols = struct.unpack("!II", recv_exact(sock, 8))
-    return np.frombuffer(recv_exact(sock, rows * cols * 8), dtype="<i8").reshape(rows, cols)
-
 def main():
     matrices = generate_matrices(5, 5, 5, 5) # Generates two random n * n matrices.
     A, B = matrices
@@ -87,18 +72,8 @@ def main():
 
     for job_id, (conn, block) in enumerate(zip(clients, Ablocks)): #all clients get a friggin packet
         conn.sendall(create_packet(job_id, block, Bblock))
-
-    results = []
-    for conn in clients:
-        recv_exact(conn, 5)  # skip RESULT header: type (1B) + job id (4B), results come back in send order
-        results.append(recv_matrix(conn))
-        conn.sendall(struct.pack("!B", DONE))  # client exits cleanly after this
+        conn.sendall(struct.pack("!B", DONE))  # results go to the aggregator now (old reassembly code: aggregator_scratch.py)
         conn.close()
-
-    C = np.vstack(results)
-    print("Matrix C:")
-    print(C)
-    print("correct:", np.array_equal(C, A @ B), flush=True)
 
 
 if __name__ == "__main__":
