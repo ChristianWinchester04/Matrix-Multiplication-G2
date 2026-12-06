@@ -11,7 +11,7 @@ import numpy as np
 
 # message types, anmd i think server must match these
 JOB = 1     # server ->client: job id, A block, full B
-RESULT = 2  # client -> server: job id, finished C block
+RESULT = 2  # client -> aggregator: job id, finished C block
 DONE = 3    # server -> client: no more work, shut down
 
 DTYPE = np.dtype("<i8")           # every matrix goes over the wire as little-endian int64
@@ -65,8 +65,9 @@ def handle_job(sock):
     elapsed = time.perf_counter() - start
     log(f"job {job_id}: multiplied in {elapsed:.4f}s, sending back {c_block.shape}")
 
-    sock.sendall(TYPE_FMT.pack(RESULT) + JOB_ID_FMT.pack(job_id))  # job id has to go back to server
-    send_matrix(sock, c_block)
+    with connect("aggregator", 5001, 30, 1.0) as agg:  # result goes to the aggregator container now, not the server
+        agg.sendall(TYPE_FMT.pack(RESULT) + JOB_ID_FMT.pack(job_id))  # job id tells the aggregator where this strip goes
+        send_matrix(agg, c_block)
 
 
 def connect(host, port, retries, delay):
