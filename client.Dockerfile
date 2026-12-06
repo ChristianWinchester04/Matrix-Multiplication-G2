@@ -7,3 +7,5 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 
 COPY client.py .
+
+CMD ["python", "client.py"]

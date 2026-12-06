@@ -6,7 +6,7 @@ import random
 import numpy as np
 
 # JOB    server -> client: type=1 (1B) + job id (4B) + A strip + all of B
-# RESULT client -? server: type=2 (1B) + job id (4B) + C strip
+# RESULT client -> server: type=2 (1B) + job id (4B) + C strip
 # DONE   server -> client: type=3 (1B)
 
 NUM_CLIENTS = 3   # must match client comtainers within compose
@@ -47,7 +47,7 @@ def matrix_bytes(m):
 
 def create_packet(job_id, a_block, b):
     #type, job id, client strip of a, all of b
-    return #TODO
+    return struct.pack("!BI", JOB, job_id) + matrix_bytes(a_block) + matrix_bytes(b)
 
 # Clients are going to need to talk to eachother to send 
 # data from the split matrices back to the other clients that 
@@ -67,20 +67,18 @@ def recv_exact(sock, n):
     return data
 
 def recv_matrix(sock):
-    #TODO
-    return
+    # read the rows/cols header, then exactly rows*cols*8 bytes of int64s
+    rows, cols = struct.unpack("!II", recv_exact(sock, 8))
+    return np.frombuffer(recv_exact(sock, rows * cols * 8), dtype="<i8").reshape(rows, cols)
 
 def main():
-    # Containers and their port numbers
-    clients = [("client1", 8080), ("client2", 8081), ("client3", 8082), ("client4", 8083)]
-
     matrices = generate_matrices(5, 5, 5, 5) # Generates two random n * n matrices.
     A, B = matrices
     print("Matrix A:")
     print(A)
     print("Matrix B:")
     print(B)
-    Ablocks, Bblock = divide_matrices(matrices, len(clients)) # Splits the left matrix into blocks for each client.
+    Ablocks, Bblock = divide_matrices(matrices, NUM_CLIENTS) # Splits the left matrix into blocks for each client.
 
     server = socket.socket()
     server.bind(("0.0.0.0", 5000))
@@ -92,16 +90,15 @@ def main():
 
     results = []
     for conn in clients:
-        pass
-    #TODO
-        # read RESULT header with recv_exact
-        # results.append(recv_matrix(conn))
-        # send DONE then conn close?
-        pass
-
-
+        recv_exact(conn, 5)  # skip RESULT header: type (1B) + job id (4B), results come back in send order
+        results.append(recv_matrix(conn))
+        conn.sendall(struct.pack("!B", DONE))  # client exits cleanly after this
+        conn.close()
 
     C = np.vstack(results)
+    print("Matrix C:")
+    print(C)
+    print("correct:", np.array_equal(C, A @ B), flush=True)
 
 
 if __name__ == "__main__":
