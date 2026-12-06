@@ -41,11 +41,11 @@ def recv_exact(sock, n):
 def recv_matrix(sock):
     rows, cols = SHAPE_FMT.unpack(recv_exact(sock, SHAPE_FMT.size))
     data = recv_exact(sock, rows * cols * DTYPE.itemsize)
-    return np.frombuffer(data, dtype=DTYPE).reshape(rows, cols)  # reads the bytes
+    return np.frombuffer(data, dtype=DTYPE).reshape(rows, cols)  # reads bytes
 
 
 def send_matrix(sock, matrix):
-    matrix = np.ascontiguousarray(matrix, dtype=DTYPE)  # makes sure it's row-major and a good type
+    matrix = np.ascontiguousarray(matrix, dtype=DTYPE)  # makes sure it's rowmajor and a good type
     sock.sendall(SHAPE_FMT.pack(*matrix.shape))
     sock.sendall(matrix.reshape(-1).view(np.uint8))  # sends
 
@@ -56,7 +56,7 @@ def handle_job(sock):
     b = recv_matrix(sock)
     log(f"job {job_id}: got A block {a_block.shape} and B {b.shape}")
 
-    #todo might add error handle below idk
+    #todo might add error handle below idk?
     #if a_block.shape[1] != b.shape[0]:
         #raise ValueError(f"job {job_id}: A block is {a_block.shape} but B is {b.shape}, the basic reqs of matmul is not fulfilled")
 
@@ -65,8 +65,8 @@ def handle_job(sock):
     elapsed = time.perf_counter() - start
     log(f"job {job_id}: multiplied in {elapsed:.4f}s, sending back {c_block.shape}")
 
-    with connect("aggregator", 5001, 30, 1.0) as agg:  # result goes to the aggregator container now, not the server
-        agg.sendall(TYPE_FMT.pack(RESULT) + JOB_ID_FMT.pack(job_id))  # job id tells the aggregator where this strip goes
+    with connect("aggregator", 5001, 30, 1.0) as agg:  # result goes to the agg container
+        agg.sendall(TYPE_FMT.pack(RESULT) + JOB_ID_FMT.pack(job_id))  # job id tells agg where strip of matrix fits in
         send_matrix(agg, c_block)
 
 
@@ -99,7 +99,7 @@ def main():
     jobs_done = 0
     with sock:
         try:
-            while True:  # keep taking jobs until server gives all clear
+            while True:  # keep taking jobs until servers all clear
                 (msg_type,) = TYPE_FMT.unpack(recv_exact(sock, TYPE_FMT.size))
                 if msg_type == DONE:
                     break
