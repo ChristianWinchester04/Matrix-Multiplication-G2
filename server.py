@@ -60,7 +60,7 @@ def create_packet(job_id, a_block, b):
 # saves on packet overhead. Maybe add telemetry for bandwidth data.
 
 def main():
-    matrices = generate_matrices(100, 100, 100, 100) # Generates two random n * n matrices.
+    matrices = generate_matrices(10000, 10000, 10000, 10000) # Generates two random n * n matrices.
     A, B = matrices
     print("Matrix A:")
     print(A)

@@ -111,7 +111,7 @@ def main():
             log(f"error: {e}")
             sys.exit(1)
 
-    log(f"done, finished {jobs_done} job(s    time.sleep(15))")
+    log(f"done, finished {jobs_done}")
     time.sleep(15) # Keeps the container open long enough to see the data in docker. 
 
 if __name__ == "__main__":
