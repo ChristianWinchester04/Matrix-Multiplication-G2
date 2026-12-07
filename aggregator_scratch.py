@@ -20,7 +20,7 @@ def recv_exact(sock, n):
 
 def recv_matrix(sock):
     rows, cols = struct.unpack("!II", recv_exact(sock, 8))
-    return np.frombuffer(recv_exact(sock, rows * cols * 8), dtype="<i8").reshape(rows, cols)
+    return np.frombuffer(recv_exact(sock, rows * cols * 8), dtype="<f8").reshape(rows, cols)
 
 
 agg = socket.socket()

@@ -9,6 +9,8 @@ services:
     build:
       context: .
       dockerfile: aggregator_scratch.Dockerfile
+    volumes:
+      - ./output:/app/output
   client-1:
     build:
       context: .

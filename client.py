@@ -14,7 +14,7 @@ JOB = 1     # server ->client: job id, A block, full B
 RESULT = 2  # client -> aggregator: job id, finished C block
 DONE = 3    # server -> client: no more work, shut down
 
-DTYPE = np.dtype("<i8")           # every matrix goes over the wire as little-endian int64
+DTYPE = np.dtype("<f8")
 TYPE_FMT = struct.Struct("!B")    # 1 byte msg type
 JOB_ID_FMT = struct.Struct("!I")  # 4 byte job id
 SHAPE_FMT = struct.Struct("!II")  # rows, cols, should be 4 bytes each, and then sent before every matrix?

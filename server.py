@@ -43,7 +43,9 @@ def divide_matrices(matrices_tuple, total_clients):
 
 def matrix_bytes(m):
     # rows col header then numbers (int64?)
-    return struct.pack("!II", *m.shape) + m.astype("<i8").tobytes()
+    # Change "<i8" to "<f8"
+    return struct.pack("!II", *m.shape) + m.astype("<f8").tobytes()
+
 
 def create_packet(job_id, a_block, b):
     #type, job id, client strip of a, all of b
@@ -57,7 +59,7 @@ def create_packet(job_id, a_block, b):
 # saves on packet overhead. Maybe add telemetry for bandwidth data.
 
 def main():
-    matrices = generate_matrices(5, 5, 5, 5) # Generates two random n * n matrices.
+    matrices = generate_matrices(10000, 10000, 10000, 10000) # Generates two random n * n matrices.
     A, B = matrices
     print("Matrix A:")
     print(A)
