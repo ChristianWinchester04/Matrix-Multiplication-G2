@@ -4,6 +4,7 @@
 import socket
 import struct
 import numpy as np
+import time
 
 NUM_CLIENTS = 3
 
@@ -24,6 +25,7 @@ def recv_matrix(sock):
 
 
 agg = socket.socket()
+agg.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1) # Something to prevent issues when restarting
 agg.bind(("0.0.0.0", 5001))
 agg.listen()
 
@@ -34,4 +36,8 @@ for _ in range(NUM_CLIENTS):
     results[job_id] = recv_matrix(conn)  # results arrive in any order, job id says where each strip of matrix goes
     conn.close()
 
-print(np.vstack(results), flush=True)
+final_matrix = np.vstack(results) # separated the print from the time measurement. not sure how much of a difference it makes.
+end_time = time.time()
+print(f"End Time: {end_time}", flush=True)
+print(final_matrix, flush=True)
+time.sleep(15) # Keeps the container open long enough to see the data in docker

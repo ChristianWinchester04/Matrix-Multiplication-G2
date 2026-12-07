@@ -19,6 +19,7 @@ def generate_matrices(rows_A, cols_A, rows_B, cols_B):
     if cols_A != rows_B:
         raise ValueError("Number of columns in A must be equal to the number of rows in B.")
     # Generate random integer matrices A and B
+    np.random.seed(1) # This makes sure the matrix is the same as the non-distributed to test if the calculation is right 
     matrix_A = np.random.randint(1, 10, (rows_A, cols_A))
     matrix_B = np.random.randint(1, 10, (rows_B, cols_B))
     # Return matrix_A and matrix_B in a tuple of matrices
@@ -59,24 +60,31 @@ def create_packet(job_id, a_block, b):
 # saves on packet overhead. Maybe add telemetry for bandwidth data.
 
 def main():
-    matrices = generate_matrices(10000, 10000, 10000, 10000) # Generates two random n * n matrices.
+    matrices = generate_matrices(100, 100, 100, 100) # Generates two random n * n matrices.
     A, B = matrices
     print("Matrix A:")
     print(A)
     print("Matrix B:")
     print(B)
-    Ablocks, Bblock = divide_matrices(matrices, NUM_CLIENTS) # Splits the left matrix into blocks for each client.
 
     server = socket.socket()
+    server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1) # something to prevent issues when restarting the server
     server.bind(("0.0.0.0", 5000))
     server.listen()
     clients = [server.accept()[0] for _ in range(NUM_CLIENTS)]
+
+    # Starting the timer before splitting or sending anything
+    start_time = time.time()
+    print(f"Start Time: {start_time}", flush=True)
+    Ablocks, Bblock = divide_matrices(matrices, NUM_CLIENTS) # Splits the left matrix into blocks for each client.
 
     for job_id, (conn, block) in enumerate(zip(clients, Ablocks)): #all clients get a friggin packet
         conn.sendall(create_packet(job_id, block, Bblock))
         conn.sendall(struct.pack("!B", DONE))  # results go to the aggregator now (old reassembly code: aggregator_scratch.py)
         conn.close()
 
+    server.close()
+    time.sleep(15) # Keeps the container open long enough to see the data in docker
 
 if __name__ == "__main__":
     main()
