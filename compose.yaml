@@ -5,21 +5,28 @@ services:
       dockerfile: server.Dockerfile
     ports:
       - "8080:80"
+  aggregator:
+    build:
+      context: .
+      dockerfile: aggregator_scratch.Dockerfile
   client-1:
     build:
       context: .
       dockerfile: client.Dockerfile
     depends_on:
       - server
+      - aggregator
   client-2:
     build:
       context: .
       dockerfile: client.Dockerfile
     depends_on:
       - server
+      - aggregator
   client-3:
     build:
       context: .
       dockerfile: client.Dockerfile
     depends_on:
       - server
+      - aggregator
