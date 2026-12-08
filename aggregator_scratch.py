@@ -7,6 +7,8 @@ import numpy as np
 import time
 
 NUM_CLIENTS = 3
+shouldIDoACorrectnessCheckOrNah = True
+
 
 
 def recv_exact(sock, n):
@@ -40,4 +42,13 @@ final_matrix = np.vstack(results) # separated the print from the time measuremen
 end_time = time.time()
 print(f"End Time: {end_time}", flush=True)
 print(final_matrix, flush=True)
+
+if shouldIDoACorrectnessCheckOrNah:
+    del results  # final matrix should already hold it so its safe to clear this
+    np.random.seed(1)  # same seed as server.py's
+    n = final_matrix.shape[0]
+    A = np.random.randint(1, 10, (n, n)).astype("<f8")
+    B = np.random.randint(1, 10, (n, n)).astype("<f8")
+    print("B4B match with single-process A  B:", np.array_equal(final_matrix, A @ B), flush=True)
+
 time.sleep(15) # Keeps the container open long enough to see the data in docker
